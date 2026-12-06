@@ -130,3 +130,21 @@ def test_default_output_path_adds_clean_suffix():
 def test_supported_extensions_cover_common_formats():
     for ext in [".jpg", ".jpeg", ".png", ".bmp", ".tiff", ".webp"]:
         assert ext in core.SUPPORTED_EXTENSIONS
+
+
+def test_strip_metadata_applies_exif_orientation(tmp_path):
+    # A phone photo stored landscape (40x30) with Orientation=6 ("rotate 90
+    # CW to display"). Dropping the tag without rotating the pixels would
+    # make the cleaned copy show up sideways.
+    src = tmp_path / "phone.jpg"
+    img = Image.new("RGB", (40, 30), color=(10, 20, 30))
+    exif = img.getexif()
+    exif[0x0112] = 6  # Orientation
+    img.save(src, format="JPEG", exif=exif)
+
+    out = tmp_path / "phone_clean.jpg"
+    core.strip_metadata(src, out)
+
+    with Image.open(out) as cleaned:
+        assert cleaned.size == (30, 40)
+    assert core.inspect_metadata(out).is_empty
