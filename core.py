@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from PIL import Image, ExifTags
+from PIL import Image, ExifTags, ImageOps
 
 SUPPORTED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".tiff", ".tif", ".webp"}
 
@@ -78,10 +78,13 @@ def strip_metadata(input_path: str | Path, output_path: str | Path) -> None:
 
     with Image.open(input_path) as img:
         img.load()
+        fmt = img.format or _format_from_extension(output_path)
+        # Bake the EXIF Orientation into the pixels before the tag is
+        # dropped, or rotated phone photos come out sideways.
+        img = ImageOps.exif_transpose(img)
         mode = img.mode
         size = img.size
         data = list(img.getdata())
-        fmt = img.format or _format_from_extension(output_path)
 
         clean = Image.new(mode, size)
         clean.putdata(data)
