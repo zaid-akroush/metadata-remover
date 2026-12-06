@@ -84,10 +84,9 @@ def strip_metadata(input_path: str | Path, output_path: str | Path) -> None:
         img = ImageOps.exif_transpose(img)
         mode = img.mode
         size = img.size
-        data = list(img.getdata())
-
-        clean = Image.new(mode, size)
-        clean.putdata(data)
+        # Copy raw pixel bytes only. Far faster and lighter than
+        # list(getdata()), which builds one Python tuple per pixel.
+        clean = Image.frombytes(mode, size, img.tobytes())
         if mode == "P":
             palette = img.getpalette()
             if palette is not None:
